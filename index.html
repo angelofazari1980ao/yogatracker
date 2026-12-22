@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="YogaTracker" />
+  <title>YogaTracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #1c1b1f;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    /* Intestazione mese */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      font-size: 28px;
+      color: #6750a4;
+      padding: 6px 12px;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .nav-btn:active {
+      background-color: #f3edf7;
+    }
+
+    .month-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #6750a4;
+      text-transform: capitalize;
+    }
+
+    /* Card contatore 1-11 */
+    .counter-card {
+      background-color: #eaddff;
+      color: #21005d;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    /* Griglia calendario */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      flex: 1;
+      align-content: start;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 1;
+      background-color: #e7e0ec;
+      border-radius: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .day-cell.today {
+      background-color: #eaddff;
+    }
+
+    .day-cell.colored {
+      background-color: #a5d6a7;
+    }
+
+    .day-number {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #1c1b1f;
+    }
+
+    .day-cell.today .day-number,
+    .day-cell.colored .day-number {
+      font-weight: 700;
+    }
+
+    .day-cell.colored .day-number {
+      color: #1b5e20;
+    }
+
+    .yoga-x {
+      font-size: 24px;
+      font-weight: 700;
+      color: #d32f2f;
+      line-height: 1;
+    }
+
+    /* Biglietto da visita */
+    .business-card {
+      background-color: #c49a6c;
+      color: #7a1d2b;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      margin-top: auto;
+    }
+
+    .lotus-icon {
+      width: 44px;
+      height: 44px;
+      fill: #b0c4de;
+      margin-bottom: 6px;
+    }
+
+    .business-card .title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .business-card .name {
+      font-size: 16px;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .business-card .phone {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .business-card .email {
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <button class="nav-btn" id="prevMonth" aria-label="Mese precedente">‹</button>
+      <div class="month-title" id="monthTitle"></div>
+      <button class="nav-btn" id="nextMonth" aria-label="Mese successivo">›</button>
+    </div>
+
+    <div class="counter-card" id="counterCard">Lezione: 0 / 11</div>
+
+    <div class="calendar-grid" id="calendarGrid"></div>
+
+    <div class="business-card">
+      <svg class="lotus-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"/>
+      </svg>
+      <div class="title">Relaxing Therapeutic</div>
+      <div class="title">Oriental Massage &amp; Reflexology</div>
+      <div class="name">Laura Santamaria</div>
+      <div class="phone">+39 3388761835</div>
+      <div class="email">laurina71@hotmail.com</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_DAYS = "yoga_days";
+    const STORAGE_COLORS = "yoga_colored_dates";
+
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth(); // 0-11
+
+    const monthTitleEl = document.getElementById("monthTitle");
+    const counterCardEl = document.getElementById("counterCard");
+    const calendarGridEl = document.getElementById("calendarGrid");
+
+    function loadJSON(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    let yogaDays = loadJSON(STORAGE_DAYS, {});       // { "YYYY-MM": [1, 5, ...] }
+    let coloredDates = loadJSON(STORAGE_COLORS, []); // ["YYYY-MM-DD", ...]
+
+    function getMonthKey(year, month) {
+      return `${year}-${String(month + 1).padStart(2, "0")}`;
+    }
+
+    function getDateStr(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function getTotalAttendances() {
+      return Object.values(yogaDays).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+
+    function toggleDay(year, month, day) {
+      const key = getMonthKey(year, month);
+      const list = new Set(yogaDays[key] || []);
+      if (list.has(day)) {
+        list.delete(day);
+      } else {
+        list.add(day);
+      }
+      yogaDays[key] = Array.from(list);
+      saveJSON(STORAGE_DAYS, yogaDays);
+      render();
+    }
+
+    function toggleColor(dateStr) {
+      const set = new Set(coloredDates);
+      if (set.has(dateStr)) {
+        set.delete(dateStr);
+      } else {
+        set.add(dateStr);
+      }
+      coloredDates = Array.from(set);
+      saveJSON(STORAGE_COLORS, coloredDates);
+      render();
+    }
+
+    function render() {
+      const displayDate = new Date(currentYear, currentMonth, 1);
+      const monthName = displayDate.toLocaleDateString("it-IT", { month: "long" });
+      monthTitleEl.textContent = `${monthName} ${currentYear}`;
+
+      const total = getTotalAttendances();
+      const counter = total === 0 ? 0 : ((total - 1) % 11) + 1;
+      counterCardEl.textContent = `Lezione: ${counter} / 11`;
+
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const monthKey = getMonthKey(currentYear, currentMonth);
+      const activeDays = new Set(yogaDays[monthKey] || []);
+      const coloredSet = new Set(coloredDates);
+
+      calendarGridEl.innerHTML = "";
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+
+        const isToday =
+          day === today.getDate() &&
+          currentMonth === today.getMonth() &&
+          currentYear === today.getFullYear();
+
+        const dateStr = getDateStr(currentYear, currentMonth, day);
+
+        if (isToday) cell.classList.add("today");
+        if (coloredSet.has(dateStr)) cell.classList.add("colored");
+
+        const num = document.createElement("span");
+        num.className = "day-number";
+        num.textContent = day;
+        cell.appendChild(num);
+
+        if (activeDays.has(day)) {
+          const x = document.createElement("span");
+          x.className = "yoga-x";
+          x.textContent = "X";
+          cell.appendChild(x);
+        }
+
+        // Gestione tocco normale (X) e tocco prolungato (verde)
+        let pressTimer = null;
+        let longPressed = false;
+
+        const startPress = () => {
+          longPressed = false;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            toggleColor(dateStr);
+          }, 500);
+        };
+
+        const endPress = () => {
+          clearTimeout(pressTimer);
+          if (!longPressed) {
+            toggleDay(currentYear, currentMonth, day);
+          }
+        };
+
+        const cancelPress = () => clearTimeout(pressTimer);
+
+        cell.addEventListener("pointerdown", startPress);
+        cell.addEventListener("pointerup", endPress);
+        cell.addEventListener("pointercancel", cancelPress);
+        cell.addEventListener("pointerleave", cancelPress);
+        cell.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        calendarGridEl.appendChild(cell);
+      }
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      render();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
